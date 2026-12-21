@@ -20,7 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - run: |
-          mkdir -p _site
+          node --check demo/app.mjs
+          node --check demo/nomina-demo.mjs
+          node --input-type=module -e "import {validarFilas} from './demo/nomina-demo.mjs'; import assert from 'node:assert/strict'; assert.deepEqual(validarFilas([['nombre'],['Estudiante ficticio Alfa']]),['Estudiante ficticio Alfa']); assert.throws(()=>validarFilas([['nombre','rut'],['Estudiante ficticio Alfa','123']]));"
+          mkdir -p _site/vendor
+          curl --fail --location --retry 3 https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js -o _site/vendor/xlsx.full.min.js
+          node --check _site/vendor/xlsx.full.min.js
           cp index.html _site/
           cp -r demo src _site/
           touch _site/.nojekyll
