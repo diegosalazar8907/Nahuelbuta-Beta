@@ -29,6 +29,12 @@ jobs:
           cp index.html _site/
           cp -r demo src _site/
           touch _site/.nojekyll
+      - name: Prueba integral en Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.52.0
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory _site &
+          node tests/browser-smoke.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
