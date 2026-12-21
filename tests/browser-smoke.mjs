@@ -43,6 +43,18 @@ await page.locator('#perfilDemo').selectOption({label:'Funcionario ficticio Alfa
 await page.locator('#entrarDemo').click();
 await page.locator('#nav-agenda').click();
 assert.match(await page.locator('#entrevistas').innerText(),/Entrevista ficticia/);
+await page.locator('#salirDemo').click();
+await page.locator('#perfilDemo').selectOption('A1');
+await page.locator('#entrarDemo').click();
+page.once('dialog',d=>d.accept());
+await page.locator('#cargarEjemplo button').click();
+assert.match(await page.locator('#mensaje').innerText(),/24 estudiantes/);
+await page.locator('#nav-estadisticas').click();
+assert.match(await page.locator('#coberturaCursos').innerText(),/4 de 8 estudiantes entrevistados/);
+await page.locator('#nav-alumnos').click();
+await page.locator('#filtroCurso').selectOption('MUESTRA-0');
+await page.locator('#listaAlumnos li').first().getByText('Ver ficha').click();
+assert.match(await page.locator('#datosFicha').innerText(),/Apoderado ficticio/);
 assert.deepEqual(errors,[]);
 console.log('Prueba integral: cursos, CSV, usuarios, asignaciones, entrevista y persistencia OK');
 }finally{await browser.close()}
