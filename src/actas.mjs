@@ -1,0 +1,8 @@
+const escapar=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Genera HTML imprimible; autorización y datos verificados corresponden al servidor.
+export function generarActa({entrevista,estudiante,apoderado,funcionario,compromisos=[]}){
+ if(entrevista.estado!=='realizada')throw Error('La entrevista debe estar finalizada');
+ if(estudiante.id!==entrevista.estudianteId||funcionario.id!==entrevista.usuarioId)throw Error('Identidad inconsistente');
+ const campos=[['Folio',entrevista.id],['Fecha',entrevista.fecha],['Estudiante',estudiante.nombre],['Curso',estudiante.curso],['Apoderado',apoderado.nombre],['Funcionario',funcionario.nombre],['Motivo',entrevista.motivo],['Antecedentes',entrevista.antecedentes],['Acuerdos',entrevista.acuerdos]];
+ return '<!doctype html><html lang="es"><meta charset="utf-8"><title>Acta de entrevista</title><style>@page{size:A4;margin:20mm}body{font:12pt Arial;color:#111}h1,h2{text-align:center}dd{white-space:pre-wrap;margin:4px 0 12px}dt{font-weight:bold}li{margin:8px 0}.firmas{display:flex;justify-content:space-around;margin-top:70px}</style><h2>Liceo Polivalente Nahuelbuta</h2><h1>Acta de entrevista</h1><dl>'+campos.map(([k,v])=>'<dt>'+escapar(k)+'</dt><dd>'+escapar(v)+'</dd>').join('')+'</dl><h3>Compromisos</h3><ul>'+compromisos.filter(c=>c.entrevistaId===entrevista.id).map(c=>'<li>'+escapar(c.descripcion)+' — '+escapar(c.responsable)+' — '+escapar(c.fechaLimite)+'</li>').join('')+'</ul><div class="firmas"><span>____________________<br>Firma apoderado</span><span>____________________<br>Firma funcionario</span></div></html>';
+}
