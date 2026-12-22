@@ -1,0 +1,72 @@
+.rubrica{font-size:11px;font-weight:750;color:#376853;text-transform:uppercase;letter-spacing:1.35px}
+button{font-weight:550;transition:background .12s}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #c19b29;outline-offset:2px}
+button:enabled:hover{background:#174a36}
+aside button:enabled:hover{background:#296045}
+#verEjemplo:hover,#abrirEjemplo:hover{background:#dcefe3}
+#accesoDemo{width:min(848px,94vw);max-height:94dvh;padding:0;border:0;border-radius:20px;box-shadow:0 24px 95px #05281d44;overscroll-behavior:contain}
+#accesoDemo::backdrop{background:rgba(11,44,34,.53);backdrop-filter:blur(6px)}
+body:has(#accesoDemo[open]){overflow:hidden}
+.puerta{display:grid;grid-template-columns:34% 66%;min-height:495px}
+.marcaIngreso{display:flex;flex-direction:column;align-items:flex-start;background:#144637;color:#fff;padding:36px 26px;position:relative;overflow:hidden}
+.insignia{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.4;color:#e6f0e9}
+#accesoDemo #identidad{font-size:clamp(29px,4vw,38px);margin:40px 0 3px;letter-spacing:-1.3px;line-height:1.15}
+.marcaIngreso p{color:#d9e8db;margin:6px 0;font-size:15px}
+.cerros{position:absolute;inset:auto 0 0;width:100%}
+.opcionesIngreso{min-width:0;padding:26px}
+#excel{background:#eef6ef;border:1px solid #cfe0d4;padding:20px 22px;border-radius:14px}
+#accesoDemo .opcionesIngreso h2,.entradaExcel h2{font-size:22px;letter-spacing:-.55px;line-height:1.2;margin:6px 0 8px}
+.opcionesIngreso p,.entradaExcel p{font-size:14px;color:#3d5d51;line-height:1.5;margin:0 0 12px}
+#excel small{font-size:12px;display:block;text-align:center;margin-top:8px;color:#426655}
+.opcionesIngreso #bajarGestor{width:100%;font-size:16px;min-height:46px}
+.pruebaWeb{padding:22px 5px 0}
+.pruebaWeb label{font-size:14px}
+.entradas{display:flex;gap:9px}
+.entradas #verEjemplo,.entradas #entrarDemo{margin:0;flex:1;padding:12px 5px;font-size:14px}
+#perfilDemo{min-width:0}
+.descargaEstado:empty{display:none}
+p.descargaEstado:not(:empty){margin:10px 0 0;font-size:14px;color:#184d38;font-weight:600}
+.descargaEstado.fallo:not(:empty){color:#972f29}
+.entradaExcel,.cabeceraLista{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.entradaExcel{border:1px solid #cadecf;background:#e9f3eb}
+.entradaExcel>div:first-child{flex:2 0 300px;max-width:100%}
+.entradaExcel>div+div{flex:1 0 236px;max-width:100%}
+.entradaExcel button{width:100%;min-height:43px}
+.entradaExcel p{margin:0}
+.cabeceraLista h2,.panelPendientes ul,#ajustes h2{margin:0}
+.cabeceraLista span{color:#49735d;font-size:14px}
+.filtrosPend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.filtrosPend label{min-width:0;color:#416553;font-size:14px}
+.filtrosPend select{min-width:0;font-size:15px}
+#listaPend li,#listaSeg li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;line-height:1.5;padding:13px 0;overflow-wrap:anywhere;border:0;border-top:1px solid #dce7de}
+#listaPend li div,#listaSeg li div{flex:1 1 230px;min-width:0}
+#listaPend span,#listaSeg span{display:block;color:#536f62;font-size:14px}
+#listaPend li button,#listaSeg li button{margin:0}
+#listaPend time{min-width:95px;font-variant-numeric:tabular-nums;text-align:center;font-size:14px;padding:5px 8px;background:#ecf4ef;border-radius:6px}
+#listaPend time.pasado{background:#fdf2dc;color:#8b4b16}
+#listaPend time.hoy{background:#d6ebde;font-weight:700}
+.piePend{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.respaldoDemo button{margin:4px 0}
+#borrar{background:#943f37}
+@media (max-width:760px){
+ .puerta{display:block}
+ .marcaIngreso{padding:14px 20px;gap:5px;flex-direction:row;align-items:center;justify-content:space-between}
+ .insignia{gap:8px;font-size:12px}
+ .insignia svg{width:35px}
+ #accesoDemo #identidad{font-size:23px;margin:0}
+ .marcaIngreso p{font-size:11px;margin:4px 0 0}
+ .cerros{display:none}
+ .opcionesIngreso{padding:14px}
+ #excel{padding:15px}
+ .pruebaWeb{padding:16px 4px 0}
+ #accesoDemo .opcionesIngreso h2{font-size:20px}
+ .opcionesIngreso p{font-size:13.5px}
+ .filtrosPend{grid-template-columns:1fr;gap:4px;margin:10px 0}
+ .filtrosPend label{margin:3px 0}
+ aside{padding:16px}
+ aside nav{display:flex;flex-wrap:wrap}
+ aside nav button{margin:0;padding:10px 8px;font-size:14px}
+}
+@media (max-width:370px){.insignia svg{display:none}.marcaIngreso{padding:12px}.entradas{flex-direction:column}}
+
+@media(max-width:420px){#excel small{font-size:11px}.entradas #verEjemplo,.entradas #entrarDemo{font-size:13px}}

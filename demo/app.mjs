@@ -1,6 +1,7 @@
 import {leerNomina,bibliotecaExcel} from './nomina-demo.mjs';
 import {registrarCitacion,resolverCitacion} from '../src/citaciones.mjs';
-import {crearSeguimiento} from '../src/seguimientos.mjs';
+import {crearSeguimiento,cerrarSeguimiento} from '../src/seguimientos.mjs?v=09';
+import {validarDemo} from './respaldo-demo.mjs?v=09';
 import {crearEntrevista,finalizarEntrevista} from '../src/entrevistas.mjs';
 import {crearCompromiso,cerrarCompromiso} from '../src/compromisos.mjs';
 import {generarActa} from '../src/actas.mjs?v=08';
@@ -36,7 +37,7 @@ for(const [id,nombre] of Object.entries(secciones)){const b=document.createEleme
 navegar('inicio');
 function alumnos(){const ul=$('listaAlumnos');ul.replaceChildren();for(const e of estudiantesVisibles().filter(e=>(!$('filtroCurso').value||e.cursoId===$('filtroCurso').value)&&e.nombre.toLowerCase().includes($('buscar').value.toLowerCase()))){const li=document.createElement('li');li.textContent=e.nombre+' · '+nombreCurso(e.cursoId)+' · '+entrevistasVisibles().filter(r=>r.estudianteId===e.id).length+' entrevistas';const b=document.createElement('button');b.textContent='Programar entrevista';b.onclick=()=>{$('estudiante').value=e.id;navegar('agenda')};const ficha=document.createElement('button');ficha.textContent='Ver ficha';ficha.onclick=()=>abrirFicha(e);if(esDocente())li.append(b);li.append(ficha);ul.append(li)}}
 $('buscar').oninput=alumnos;$('filtroCurso').onchange=alumnos;
-function panel(){sincronizarNominas();renderUsuarios();estadisticas();calendario();renderExtras();try{localStorage.setItem(claveLocal,JSON.stringify({entrevistas,compromisos,citaciones,seguimientos,cursos,estudiantes,usuarios}))}catch{$('mensaje').textContent='No se pudo guardar en este navegador.'}const avisos=alertasVisibles();$('indicadores').replaceChildren();for(const [nombre,n] of [['Estudiantes',estudiantesVisibles().length],['Programadas',entrevistasVisibles().filter(e=>e.estado==='programada').length],['Realizadas',entrevistasVisibles().filter(e=>e.estado==='realizada').length],['Compromisos pendientes',compromisosVisibles().filter(c=>c.estado==='pendiente').length],['Alertas',avisos.length]]){const a=document.createElement('article'),v=document.createElement('strong');v.textContent=n;a.append(v,nombre);$('indicadores').append(a)}mostrar('recientes',entrevistasVisibles().slice(-5).reverse().map(e=>e.fecha+' · '+e.motivo+' · '+e.estado));mostrar('listaCompromisos',compromisosVisibles().map(c=>c.descripcion+' · '+c.responsable+' · '+c.fechaLimite+' · '+c.estado));alumnos()}
+function panel(){sincronizarNominas();renderUsuarios();estadisticas();calendario();renderExtras();prepararPendientes();guardarDemo();const avisos=alertasVisibles();$('indicadores').replaceChildren();for(const [nombre,n] of [['Estudiantes',estudiantesVisibles().length],['Programadas',entrevistasVisibles().filter(e=>e.estado==='programada').length],['Realizadas',entrevistasVisibles().filter(e=>e.estado==='realizada').length],['Compromisos pendientes',compromisosVisibles().filter(c=>c.estado==='pendiente').length],['Alertas',avisos.length]]){const a=document.createElement('article'),v=document.createElement('strong');v.textContent=n;a.append(v,nombre);$('indicadores').append(a)}mostrar('recientes',entrevistasVisibles().slice(-5).reverse().map(e=>e.fecha+' · '+e.motivo+' · '+e.estado));mostrar('listaCompromisos',compromisosVisibles().map(c=>c.descripcion+' · '+c.responsable+' · '+c.fechaLimite+' · '+c.estado));alumnos()}
 $('exportar').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({entrevistas,compromisos,citaciones,seguimientos,cursos,estudiantes,usuarios},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='respaldo-demo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('borrar').onclick=()=>{if(confirm('¿Eliminar todos los registros ficticios?')){entrevistas.length=0;compromisos.length=0;citaciones.length=0;seguimientos.length=0;render()}};
 function mostrar(id,items){const ul=$(id);ul.replaceChildren();for(const item of items.length?items:['Sin registros']){const li=document.createElement('li');li.textContent=item;ul.append(li);}}
@@ -46,12 +47,12 @@ $('form').addEventListener('submit',e=>{e.preventDefault();try{entrevistas.push(
 $('citFecha').value=hoy();$('segFecha').value=hoy();
 // Render inicial al final del módulo.
 
-function abrirFicha(e){navegar('alumnos');$('alumnos').hidden=true;$('ficha').hidden=false;$('titulo').textContent='Ficha individual';$('nombreFicha').textContent=e.nombre+' · '+nombreCurso(e.cursoId);$('datosFicha').textContent='Apoderado: '+(e.apoderado||'No registrado')+' · Contacto de prueba: '+(e.contacto||'No registrado');$('editarFicha').hidden=!esAdmin();$('editarFicha').onclick=()=>editar('Datos ficticios del apoderado',[['apoderado','Apoderado ficticio','text',e.apoderado||'Apoderado ficticio'],['contacto','Correo de prueba (example.invalid)','text',e.contacto||'familia@example.invalid']],d=>{if(!/^apoderado ficticio\b/i.test(d.apoderado)||!/^[-a-z0-9._]+@example\.invalid$/i.test(d.contacto))throw Error('Utilice un apoderado ficticio y un correo example.invalid.');Object.assign(e,d);render();abrirFicha(e)});mostrar('citFicha',citacionesVisibles().filter(r=>r.estudianteId===e.id).map(r=>r.fecha+' · '+r.motivo+' · '+r.estado));mostrar('segFicha',seguimientosVisibles().filter(r=>r.estudianteId===e.id).map(r=>r.fechaRevision+' · '+r.objetivo+' · '+r.estado));mostrar('historialFicha',entrevistasVisibles().filter(r=>r.estudianteId===e.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r=>[r.fecha,r.motivo,r.estado,r.antecedentes,r.acuerdos].filter(Boolean).join(' · ')));mostrar('compromisosFicha',compromisosVisibles().filter(c=>c.estudianteId===e.id).map(c=>[c.descripcion,c.responsable,c.fechaLimite,c.estado].join(' · ')))}
+function abrirFicha(e){navegar('alumnos');$('alumnos').hidden=true;$('ficha').hidden=false;$('titulo').textContent='Ficha individual';$('nombreFicha').textContent=e.nombre+' · '+nombreCurso(e.cursoId);$('datosFicha').textContent='Apoderado: '+(e.apoderado||'No registrado')+' · Contacto de prueba: '+(e.contacto||'No registrado');$('editarFicha').hidden=!esAdmin();$('editarFicha').onclick=()=>editar('Datos ficticios del apoderado',[['apoderado','Apoderado ficticio','text',e.apoderado||'Apoderado ficticio'],['contacto','Correo de prueba (example.invalid)','text',e.contacto||'familia@example.invalid']],d=>{if(!/^apoderado ficticio\b/i.test(d.apoderado)||!/^[-a-z0-9._]+@example\.invalid$/i.test(d.contacto))throw Error('Utilice un apoderado ficticio y un correo example.invalid.');Object.assign(e,d);render();abrirFicha(e)});mostrar('citFicha',citacionesVisibles().filter(r=>r.estudianteId===e.id).map(r=>r.fecha+' · '+r.motivo+' · '+r.estado));mostrar('segFicha',seguimientosVisibles().filter(r=>r.estudianteId===e.id).map(r=>[fechaCL(r.fechaRevision),r.objetivo,r.estado,r.resultado].filter(Boolean).join(' · ')));mostrar('historialFicha',entrevistasVisibles().filter(r=>r.estudianteId===e.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r=>[r.fecha,r.motivo,r.estado,r.antecedentes,r.acuerdos].filter(Boolean).join(' · ')));mostrar('compromisosFicha',compromisosVisibles().filter(c=>c.estudianteId===e.id).map(c=>[c.descripcion,c.responsable,c.fechaLimite,c.estado].join(' · ')))}
 $('volverAlumnos').onclick=()=>navegar('alumnos');
 function calendario(){const mes=$('mesAgenda').value||hoy().slice(0,7);$('mesAgenda').value=mes;const [y,m]=mes.split('-').map(Number);const grid=$('diasAgenda');grid.replaceChildren();for(const d of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']){const el=document.createElement('div');el.className='cab';el.textContent=d;grid.append(el)}const offset=(new Date(y,m-1,1).getDay()+6)%7;for(let i=0;i<offset;i++)grid.append(document.createElement('div'));const lista=entrevistasVisibles().filter(e=>e.fecha.startsWith(mes)).sort((a,b)=>a.fecha.localeCompare(b.fecha));for(let d=1;d<=new Date(y,m,0).getDate();d++){const el=document.createElement('div');el.textContent=d;const eventos=lista.filter(e=>Number(e.fecha.slice(-2))===d);if(eventos.length){el.className='evento';const t=document.createElement('small');t.textContent=eventos.length+' entrevista(s)';el.append(t)}grid.append(el)}mostrar('listaAgenda',lista.map(e=>e.fecha+' · '+estudiantes.find(s=>s.id===e.estudianteId)?.nombre+' · '+e.motivo+' · '+e.estado))}
 $('mesAgenda').onchange=calendario;
 
-function renderExtras(){const ul=$('listaCit');ul.replaceChildren();if(!citacionesVisibles().length)mostrar('listaCit',[]);for(const c of citacionesVisibles()){const li=document.createElement('li');li.textContent=c.fecha+' · '+estudiantes.find(e=>e.id===c.estudianteId)?.nombre+' · '+c.motivo+' · '+c.estado;if(c.estado==='programada'&&esDocente()){for(const [estado,label] of [['asistencia','Asistió'],['inasistencia','No asistió'],['anulada','Anular']]){const b=document.createElement('button');b.textContent=label;b.disabled=estado!=='anulada'&&c.fecha>hoy();b.onclick=()=>{try{citaciones[citaciones.indexOf(c)]=resolverCitacion({actor,registro:c,estado,version:c.version,hoy:hoy()});render()}catch(e){$('mensaje').textContent=e.message}};li.append(b)}}ul.append(li)}mostrar('listaSeg',seguimientosVisibles().map(s=>s.fechaRevision+' · '+estudiantes.find(e=>e.id===s.estudianteId)?.nombre+' · '+s.tipo+' · '+s.objetivo))}
+function renderExtras(){const ul=$('listaCit');ul.replaceChildren();if(!citacionesVisibles().length)mostrar('listaCit',[]);for(const c of citacionesVisibles()){const li=document.createElement('li');li.textContent=c.fecha+' · '+estudiantes.find(e=>e.id===c.estudianteId)?.nombre+' · '+c.motivo+' · '+c.estado;if(c.estado==='programada'&&esDocente()){for(const [estado,label] of [['asistencia','Asistió'],['inasistencia','No asistió'],['anulada','Anular']]){const b=document.createElement('button');b.textContent=label;b.disabled=estado!=='anulada'&&c.fecha>hoy();b.onclick=()=>{try{citaciones[citaciones.indexOf(c)]=resolverCitacion({actor,registro:c,estado,version:c.version,hoy:hoy()});render()}catch(e){$('mensaje').textContent=e.message}};li.append(b)}}ul.append(li)}pintarSeguimientos()}
 $('formCit').onsubmit=e=>{e.preventDefault();try{citaciones.push(registrarCitacion({actor,matricula:{cursoId:cursoDe($('citAlumno').value),estudianteId:$('citAlumno').value},id:crypto.randomUUID(),fecha:$('citFecha').value,motivo:$('citMotivo').value}));$('citMotivo').value='';render()}catch(e){$('mensaje').textContent=e.message}};
 $('formSeg').onsubmit=e=>{e.preventDefault();try{const tipo=$('segTipo').value;const profesional=actor;seguimientos.push(crearSeguimiento({actor:profesional,matricula:{cursoId:cursoDe($('segAlumno').value),estudianteId:$('segAlumno').value},id:crypto.randomUUID(),tipo,fechaRevision:$('segFecha').value,objetivo:$('segObjetivo').value}));$('segObjetivo').value='';render()}catch(e){$('mensaje').textContent=e.message}};
 
@@ -78,8 +79,8 @@ $('exportarEstadisticas').onclick=()=>descargarCSV('estadisticas-demo.csv',[['Cu
 $('plantillaCSV').onclick=()=>{const url=URL.createObjectURL(new Blob(['\uFEFFnombre\r\nEstudiante ficticio Alfa\r\nEstudiante ficticio Beta\r\n'],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='plantilla-nomina-ficticia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 const rolesDemo={administrador:'Administrador',docente:'Docente',utp:'UTP',convivencia:'Convivencia escolar'};
-function actualizarAccesos(){opciones('perfilDemo',usuarios.filter(u=>u.activo).map(u=>[u.id,u.nombre+' · '+rolesDemo[u.rol]]))}
-function aplicarPerfil(){$('cargarEjemplo').hidden=!esAdmin();$('mensaje').textContent='';$('buscar').value='';const menu=esAdmin()?['inicio','alumnos','agenda','tareas','avisos','calendario','citaciones','seguimientos','nominas','funcionarios','estadisticas','ajustes']:esDocente()?['inicio','alumnos','agenda','tareas','avisos','calendario','citaciones','estadisticas']:['inicio','alumnos','avisos','seguimientos','estadisticas'];for(const k of Object.keys(secciones))$('nav-'+k).hidden=!menu.includes(k);$('form').hidden=!esDocente();$('formCit').hidden=!esDocente();$('formSeg').hidden=!['utp','convivencia'].includes(actor.rol);$('segTipo').value=actor.rol==='convivencia'?'convivencia':'pedagogico';$('segTipo').disabled=true;$('usuarioActivo').textContent=actor.nombre+' · '+rolesDemo[actor.rol]}
+function actualizarAccesos(){opciones('perfilDemo',usuarios.filter(u=>u.activo).map(u=>[u.id,['A1','D1','U1','C2'].includes(u.id)?u.nombre:u.nombre+' · '+rolesDemo[u.rol]]))}
+function aplicarPerfil(){paginaPend=0;for(const id of ['actividadPend','plazoPend','cursoPend'])$(id).value='';$('cargarEjemplo').hidden=!esAdmin();$('mensaje').textContent='';$('buscar').value='';const menu=esAdmin()?['inicio','alumnos','agenda','tareas','avisos','calendario','citaciones','seguimientos','nominas','funcionarios','estadisticas','ajustes']:esDocente()?['inicio','alumnos','agenda','tareas','avisos','calendario','citaciones','estadisticas']:['inicio','alumnos','avisos','seguimientos','estadisticas'];for(const k of Object.keys(secciones))$('nav-'+k).hidden=!menu.includes(k);$('form').hidden=!esDocente();$('formCit').hidden=!esDocente();$('formSeg').hidden=!['utp','convivencia'].includes(actor.rol);$('segTipo').value=actor.rol==='convivencia'?'convivencia':'pedagogico';$('segTipo').disabled=true;$('usuarioActivo').textContent=actor.nombre+' · '+rolesDemo[actor.rol]}
 function renderUsuarios(){const ul=$('listaFuncionarios');ul.replaceChildren();opciones('cursoFuncionario',cursos.map(c=>[c.id,c.nombre]));for(const u of usuarios){const li=document.createElement('li');li.textContent=u.nombre+' · '+rolesDemo[u.rol]+' · '+(u.activo?'Activo':'Inactivo')+' · '+(u.rol==='administrador'?'Todos los cursos':u.cursos.map(nombreCurso).join(', ')||'Sin cursos');if(u.rol!=='administrador'){const b=document.createElement('button');b.textContent='Editar asignaciones';b.onclick=()=>{if(!esAdmin())return;$('editarFuncionario').value=u.id;for(const o of $('cursoFuncionario').options)o.selected=u.cursos.includes(o.value);$('estadoFuncionario').textContent='Editando '+u.nombre};const t=document.createElement('button');t.textContent=u.activo?'Desactivar':'Activar';t.onclick=()=>{if(!esAdmin())return;u.activo=!u.activo;render()};li.append(b,t)}ul.append(li)}}
 $('formFuncionario').onsubmit=e=>{e.preventDefault();if(!esAdmin())return;const nombre=$('nombreFuncionario').value.trim(),rol=$('rolFuncionario').value;if(!/^funcionario ficticio\b/i.test(nombre)||nombre.length>100||!['docente','utp','convivencia'].includes(rol)){ $('estadoFuncionario').textContent='Use Funcionario ficticio seguido de un nombre inventado.';return}if(usuarios.some(u=>u.nombre.toLowerCase()===nombre.toLowerCase())){$('estadoFuncionario').textContent='Nombre duplicado.';return}usuarios.push({id:crypto.randomUUID(),nombre,rol,activo:true,cursos:[]});$('nombreFuncionario').value='';render();$('estadoFuncionario').textContent='Funcionario creado. Edite sus asignaciones.'};
 $('formAsignaciones').onsubmit=e=>{e.preventDefault();if(!esAdmin())return;const u=usuarios.find(u=>u.id===$('editarFuncionario').value&&u.rol!=='administrador');if(!u){$('estadoFuncionario').textContent='Seleccione un funcionario.';return}u.cursos=[...$('cursoFuncionario').selectedOptions].map(o=>o.value);render();$('estadoFuncionario').textContent='Asignaciones guardadas.'};
@@ -102,6 +103,170 @@ $('cargarEjemplo').onclick=()=>{
  });
  render();$('mensaje').textContent='Muestra incorporada: 3 cursos, 24 estudiantes, 15 entrevistas y registros asociados.';
 };
+
+function vincularGestor(){
+ for(const b of document.querySelectorAll('[data-gestor]')){
+  b.onclick=async()=>{
+   const estado=b.parentNode.querySelector('.descargaEstado');
+   b.disabled=true;
+   estado.classList.remove('fallo');
+   estado.textContent='Preparando el archivo para usarlo sin internet…';
+   try{
+    const {descargarGestor}=await import('./armar-local.mjs?v=09');
+    await descargarGestor();
+    estado.textContent='Busca Nahuelbuta_Cursos_2027.html en Descargas y ábrelo con doble clic. La selección del Excel se hace allí.';
+   }catch(err){
+    estado.classList.add('fallo');
+    estado.textContent='No se pudo preparar el archivo. Comprueba tu conexión y vuelve a intentarlo.';
+   }finally{b.disabled=false}
+  }
+ }
+}
+function nodo(p,tag,t){
+ const n=document.createElement(tag);
+ if(t!=null)n.textContent=t;
+ p.append(n);
+ return n;
+}
+function accionLista(p,t,fn){
+ const b=nodo(p,'button',t);
+ b.type='button';b.onclick=fn;
+}
+function fechaCL(f){return f.split('-').reverse().join('/')}
+function puedeCerrar(s){
+ return s.estado==='pendiente'&&actor.id===s.usuarioId&&actor.cursos.includes(s.cursoId)&&
+  (actor.rol==='utp'&&s.tipo==='pedagogico'||actor.rol==='convivencia'&&s.tipo==='convivencia')
+}
+function pedirCierre(s){
+ editar('Cerrar seguimiento',[['resultado','Resultado y decisión tomada','textarea']],({resultado})=>{
+  const i=seguimientos.indexOf(s);
+  if(i<0)throw Error('Revisa la versión del seguimiento.');
+  seguimientos[i]=cerrarSeguimiento({actor,registro:s,version:s.version,resultado,fechaCierre:hoy()});
+  render();
+  $('mensaje').textContent='Seguimiento cerrado. El resultado está disponible en la ficha del estudiante.';
+ });
+}
+function pintarSeguimientos(){
+ const ul=$('listaSeg');ul.replaceChildren();
+ const lista=seguimientosVisibles().sort((a,b)=>Number(a.estado==='cerrado')-Number(b.estado==='cerrado')||a.fechaRevision.localeCompare(b.fechaRevision));
+ if(!lista.length)mostrar('listaSeg',[]);
+ for(const s of lista){
+  const e=estudiantes.find(x=>x.id===s.estudianteId);
+  const li=nodo(ul,'li'),texto=nodo(li,'div');
+  nodo(texto,'strong',e?.nombre+' · '+nombreCurso(s.cursoId));
+  nodo(texto,'span',fechaCL(s.fechaRevision)+' · '+(s.tipo==='pedagogico'?'Pedagógico':'Convivencia')+' · '+s.estado);
+  nodo(texto,'div',s.objetivo);
+  if(s.estado==='cerrado')nodo(texto,'span','Cierre del '+fechaCL(s.fechaCierre)+' · '+s.resultado);
+  if(puedeCerrar(s))accionLista(li,'Cerrar seguimiento',()=>pedirCierre(s));
+  if(e)accionLista(li,'Ver ficha',()=>abrirFicha(e));
+ }
+}
+let paginaPend=0;
+function prepararPendientes(){
+ const actividades=esAdmin()?['Entrevista','Citación','Compromiso','Seguimiento']:esDocente()?['Entrevista','Citación','Compromiso']:['Seguimiento'];
+ opciones('actividadPend',[['','Todas las actividades'],...actividades.map(a=>[a,a])]);
+ opciones('cursoPend',[['','Todos los cursos'],...cursosVisibles().map(c=>[c.id,c.nombre])]);
+ dibujarPendientes();
+}
+function dibujarPendientes(){
+ const lista=[],fecha=hoy(),curso=$('cursoPend').value,actividad=$('actividadPend').value,plazo=$('plazoPend').value;
+ const porId=new Map(estudiantesVisibles().map(e=>[e.id,e]));
+ const agregar=(grupo,tipo,estado,clave,detalle)=>{
+  if(actividad&&actividad!==tipo)return;
+  for(const r of grupo){
+   const e=porId.get(r.estudianteId);
+   if(!e||r.estado!==estado||curso&&curso!==r.cursoId)continue;
+   const dia=r[clave],cuando=dia<fecha?'pasado':dia===fecha?'hoy':'futuro';
+   if(plazo&&plazo!==cuando)continue;
+   lista.push({r,e,dia,cuando,tipo,detalle:r[detalle]});
+  }
+ };
+ agregar(entrevistasVisibles(),'Entrevista','programada','fecha','motivo');
+ agregar(citacionesVisibles(),'Citación','programada','fecha','motivo');
+ agregar(compromisosVisibles(),'Compromiso','pendiente','fechaLimite','descripcion');
+ agregar(seguimientosVisibles(),'Seguimiento','pendiente','fechaRevision','objetivo');
+ lista.sort((a,b)=>a.dia.localeCompare(b.dia)||a.e.nombre.localeCompare(b.e.nombre,'es'));
+ const total=lista.length,tam=6;
+ paginaPend=Math.max(0,Math.min(paginaPend,Math.ceil(total/tam)-1));
+ const inicio=paginaPend*tam,fin=Math.min(total,inicio+tam);
+ $('cantidadPend').textContent=total>tam?(inicio+1)+'–'+fin+' de '+total:total+(total===1?' pendiente':' pendientes');
+ const ul=$('listaPend');ul.replaceChildren();
+ if(!total)nodo(ul,'li','No hay pendientes para esta selección.');
+ for(const {r,e,dia,cuando,tipo,detalle} of lista.slice(inicio,fin)){
+  const li=nodo(ul,'li');
+  const f=nodo(li,'time',cuando==='hoy'?'Hoy':fechaCL(dia));f.dateTime=dia;f.className=cuando;
+  const texto=nodo(li,'div');
+  nodo(texto,'strong',e.nombre+' · '+nombreCurso(r.cursoId));
+  nodo(texto,'span',tipo+' · '+detalle);
+  if(tipo==='Seguimiento'&&puedeCerrar(r))accionLista(li,'Cerrar seguimiento',()=>pedirCierre(r));
+  if(tipo==='Compromiso'&&esDocente())accionLista(li,'Marcar cumplido',()=>editar('Cerrar compromiso',[['evidencia','Evidencia de cumplimiento','textarea']],({evidencia})=>{
+   const i=compromisos.indexOf(r);
+   if(i<0)throw Error('Revisa el estado del compromiso.');
+   compromisos[i]=cerrarCompromiso({actor,registro:r,version:r.version,evidencia,ahora:new Date().toISOString()});
+   render()
+  }));
+  accionLista(li,'Ver ficha',()=>abrirFicha(e));
+ }
+ $('paginadorPend').hidden=total<=tam;
+ $('anteriorPend').disabled=inicio===0;$('siguientePend').disabled=fin===total;
+}
+for(const id of ['cursoPend','actividadPend','plazoPend'])$(id).onchange=()=>{paginaPend=0;dibujarPendientes()};
+$('anteriorPend').onclick=()=>{paginaPend--;dibujarPendientes()};
+$('siguientePend').onclick=()=>{paginaPend++;dibujarPendientes()};
+vincularGestor();
+
+
+function datosDemo(){return {entrevistas,compromisos,citaciones,seguimientos,cursos,estudiantes,usuarios}}
+let ultimaCopia;
+try{ultimaCopia=localStorage.getItem(claveLocal)}catch{}
+function guardarDemo(){
+ try{
+  if(localStorage.getItem(claveLocal)!==ultimaCopia){
+   $('mensaje').textContent='La demostración cambió en otra pestaña. Esta ventana dejó de guardar. Exporta una copia si la necesitas y recarga la página.';
+   return;
+  }
+  const nueva=JSON.stringify(datosDemo());
+  if(nueva!==ultimaCopia)localStorage.setItem(claveLocal,nueva);
+  ultimaCopia=nueva;
+ }catch{$('mensaje').textContent='No se pudo guardar en este navegador. Exporta una copia antes de salir.'}
+}
+let restauracion=null;
+function recuperarDemo(d,deshacer=false){
+ if(!esAdmin())return;
+ const estado=$('resultadoDemo');
+ const actual=JSON.stringify(datosDemo());
+ const nueva=JSON.stringify(d);
+ if(actual===nueva){estado.textContent='Este respaldo coincide con los registros actuales.';return}
+ const detalle=d.cursos.length+' cursos, '+d.estudiantes.length+' estudiantes ficticios, '+d.entrevistas.length+' entrevistas, '+d.compromisos.length+' compromisos, '+d.citaciones.length+' citaciones y '+d.seguimientos.length+' seguimientos.';
+ if(!confirm((deshacer?'Volver a la sesión anterior':'Restaurar la demostración')+'\n\n'+detalle+'\n\nLos datos de prueba de este navegador se reemplazarán. ¿Continuar?'))return;
+ if(localStorage.getItem(claveLocal)!==ultimaCopia)throw Error('Los datos cambiaron en otra pestaña. Recarga la página antes de restaurar.');
+ localStorage.setItem(claveLocal,nueva);
+ ultimaCopia=nueva;
+ restauracion=deshacer?null:JSON.parse(actual);
+ for(const [k,a] of Object.entries(datosDemo()))a.splice(0,a.length,...d[k]);
+ Object.assign(actor,usuarios.find(u=>u.id==='A1'));
+ limpiarVista();$('archivoNomina').value='';$('editarFuncionario').value='';$('estadoFuncionario').textContent='';
+ actualizarAccesos();aplicarPerfil();render();navegar('ajustes');
+ $('revertirDemo').hidden=!restauracion;
+ estado.textContent=(deshacer?'Restauración deshecha. ':'Respaldo restaurado. ')+detalle;
+}
+$('restaurar').onclick=()=>{if(esAdmin())$('archivoDemo').click()};
+$('archivoDemo').onchange=async()=>{
+ const f=$('archivoDemo').files[0],estado=$('resultadoDemo');
+ $('archivoDemo').value='';
+ if(!esAdmin()||!f)return;
+ try{
+  if(!/\.json$/i.test(f.name)||!f.size||f.size>4*1024*1024)throw Error('Selecciona un archivo JSON de demostración de hasta 4 MB.');
+  const d=validarDemo(JSON.parse(await f.text()));
+  recuperarDemo(d);
+ }catch(err){estado.textContent=err instanceof SyntaxError?'El archivo no contiene JSON válido.':err.message}
+};
+$('revertirDemo').onclick=()=>{
+ if(!restauracion||!esAdmin())return;
+ try{recuperarDemo(restauracion,true)}catch(err){$('resultadoDemo').textContent=err.message}
+};
+
+
 aplicarPerfil();render();actualizarAccesos();$('accesoDemo').showModal();
 
 

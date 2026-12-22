@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src %%HASHES%%; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Nahuelbuta · Cursos y nóminas</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<header>
+<div class="centrar bar">
+ <div class="marca">
+ <svg viewBox="0 0 52 50" width="52" height="50" aria-hidden="true"><rect x=".5" y=".5" width="51" height="49" rx="13" fill="#27594e" stroke="#508173"/><path d="M7 35L21 13L29 26L35 18L45 35" fill="none" stroke="#ffdb74" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 36H41M15 40H36" stroke="white" stroke-width="1.5"/></svg>
+ <div><strong>Nahuelbuta</strong><small>Liceo Polivalente · Contulmo</small></div>
+ </div>
+ <div class="grupo"><span class="estado" id="local">Sin conexión a servicios</span><button class="vidrio" id="ayuda">Cómo usar</button></div>
+</div>
+</header>
+<div class="centrar" id="espacio" hidden>
+ <div class="cabecera bar">
+  <div><div class="sobre">Gestión escolar &nbsp; / &nbsp; Matrícula</div><h1>Cursos y nóminas</h1></div>
+  <div class="grupo"><label class="periodo">Año escolar <input id="periodo" type="number" min="2000" max="2100" value="2027" step="1"></label><button id="abrir" class="borde">Abrir respaldo</button><button id="guardar" disabled>Guardar respaldo</button></div>
+ </div>
+ <div class="bar resumen" id="situacion">
+  <span id="textoEstado" role="status">Los datos se mantienen en esta ventana. Guarda un respaldo antes de cerrarla.</span>
+  <button class="enlace" id="deshacer" hidden>Deshacer último cambio</button>
+ </div>
+ <nav aria-label="Secciones"><button id="tabImportar" aria-current="page">Importar Excel</button><button id="tabCursos">Mis cursos <span id="totalCursos">0</span></button></nav>
+ <p id="mensaje" class="aviso" hidden role="status"></p>
+ <main>
+ <div id="importar">
+  <section id="inicio">
+   <div class="ficha ingreso">
+    <span class="sobre">1 &nbsp; Selecciona tus archivos</span>
+    <div id="zona">
+      <svg width="48" height="50" viewBox="0 0 48 50" aria-hidden="true"><path d="M9 2H30L40 12V46H9Z" fill="#fff" stroke="#337a61" stroke-width="1.8" stroke-linejoin="round"/><path d="M30 2V13H40M16 19H33M16 26H33M16 33H33M24 19V40" stroke="#80ad93" stroke-width="1.6" fill="none"/><rect x="1" y="19" width="19" height="22" rx="3" fill="#147244"/><path d="M6 24L15 36M6 36L15 24" stroke="white" stroke-width="2.2"/></svg>
+      <h2>Arrastra aquí tus planillas</h2>
+      <p>Un archivo con varios cursos, una hoja por curso o varios archivos juntos.</p>
+      <button id="elegir">Seleccionar archivos</button>
+      <small>Excel .xlsx y .xls o CSV · Hasta 12 MB por archivo</small>
+    </div>
+    <input type="file" id="archivos" multiple accept=".xls,.xlsx,.csv" hidden>
+    <div class="pieBotones"><button class="enlace" id="pegar">Pegar desde Excel</button><button class="enlace" id="plantilla">Descargar plantilla Excel</button></div>
+   </div>
+   <div class="ficha pasos">
+    <div class="sobre">Antes de confirmar</div>
+    <h2>¿Cómo viene tu nómina?</h2>
+    <ol>
+      <li><b>Con columna de curso</b><p>Separa los grupos usando el curso y, si existe, la letra.</p></li>
+      <li><b>Una hoja por curso</b><p>Confirma el nombre sugerido o escribe el curso para toda la hoja.</p></li>
+      <li><b>Solo nombres</b><p>Indica el curso y revisa las coincidencias. El RUN es opcional.</p></li>
+    </ol>
+    <button id="prueba" class="borde">Probar con datos ficticios</button>
+   </div>
+  </section>
+  <div id="revision" hidden>
+   <section class="ficha">
+    <div class="bar"><div><div class="sobre">1 &nbsp; Revisa las hojas</div><h2 id="contadorHojas">Archivos seleccionados</h2></div>
+      <div class="grupo"><button class="borde" id="sumar">Agregar archivos</button><button class="enlace" id="reiniciar">Quitar selección</button></div></div>
+    <p>Desmarca las hojas que no correspondan a nóminas. Cambiar el curso de una hoja reemplaza su columna de curso para esta carga.</p>
+    <div id="hojas"></div>
+   </section>
+   <section class="ficha">
+    <div class="sobre">2 &nbsp; Verifica la nómina</div><h2 id="resumenCarga"></h2>
+    <div id="conteos" class="tarjetas"></div>
+    <div id="avisos" role="status"></div>
+    <div class="grupo filtros"><label>Mostrar<select id="filtrar"><option value="">Todas las filas</option><option value="error">Por corregir</option><option value="nueva">Nuevas</option><option value="cambio">Cambios</option><option value="repetida">Repetidas</option><option value="omitida">Excluidas</option><option value="sin">Sin RUN</option></select></label><label>Buscar<input id="buscarFila" type="search" placeholder="Nombre, curso o RUN"></label><label class="check"><input type="checkbox" id="verRun"> Ver RUN completos</label></div>
+    <div id="tablaRevision"></div>
+    <div class="bar final"><div><b id="totales"></b><small>Las matrículas ausentes de la planilla se conservan.</small></div><button id="confirmar" disabled>Confirmar importación</button></div>
+   </section>
+  </div>
+ </div>
+ <div id="cursos" hidden>
+   <section class="ficha" id="sinCursos"><h2>Aún no hay cursos para este año</h2><p>Importa una nómina o agrega la primera matrícula a mano.</p><div class="grupo"><button id="primeraCarga">Importar Excel</button><button id="manual" class="borde">Agregar estudiante</button></div></section>
+   <div id="conCursos" hidden>
+    <div id="stats" class="tarjetas"></div>
+    <section class="ficha">
+     <div class="bar"><div><div class="sobre">Nómina del año seleccionado</div><h2 id="tituloLista"></h2></div><div class="grupo"><button class="borde" id="imprimir">Imprimir lista</button><button id="agregar">Agregar estudiante</button></div></div>
+     <div class="grupo filtros"><label>Curso<select id="cursoLista"></select></label><label>Buscar<input id="buscar" type="search" placeholder="Nombre o RUN"></label><label class="check"><input type="checkbox" id="verRunLista"> Ver RUN completos</label></div>
+     <div id="tablaLista"></div>
+    </section>
+   </div>
+ </div>
+ </main>
+ <footer><b>Nahuelbuta · Edición local 0.9</b><span>Trabaja en un equipo autorizado por el liceo. Protege tus archivos y conserva los originales.</span><button class="enlace" id="licencia">Licencia de SheetJS</button></footer>
+</div>
+<p id="arranque">Para comenzar, descarga el archivo HTML completo y ábrelo en Chrome o Edge desde tu computador.</p>
+<dialog id="dialogo" aria-labelledby="tituloDlg"><form id="formDlg"><div class="bar"><h2 id="tituloDlg"></h2><button id="cerrar" class="borde" type="button" aria-label="Cerrar ventana">×</button></div><div id="cuerpoDlg"></div><p role="alert" id="errorDlg"></p><div class="grupo fin"><button class="borde" id="cancelar" type="button">Cancelar</button><button id="aceptar" type="submit">Continuar</button></div></form></dialog>
+<div id="papel"></div>
+<script type="text/plain" id="textoLicencia">SheetJS Community Edition 0.20.3 · (C) 2013-present SheetJS
+%%LICENSE%%</script>
+<script>%%SHEETJS%%</script>
+<script>%%APP%%</script>
+</body>
+</html>
