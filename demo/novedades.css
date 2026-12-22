@@ -70,3 +70,4 @@ p.descargaEstado:not(:empty){margin:10px 0 0;font-size:14px;color:#184d38;font-w
 @media (max-width:370px){.insignia svg{display:none}.marcaIngreso{padding:12px}.entradas{flex-direction:column}}
 
 @media(max-width:420px){#excel small{font-size:11px}.entradas #verEjemplo,.entradas #entrarDemo{font-size:13px}}
+.panelMasivo{border-color:#bcd5c4}.panelMasivo h2{margin:6px 0}.grupoMasivo{display:flex;gap:10px;flex-wrap:wrap}#descargarMasivoDemo{background:#edf5ef;color:#1b563b;border:1px solid #cbded1}#estadoMasivoDemo{font-weight:600;white-space:pre-wrap}#vistaMasivoDemo table{margin-bottom:14px}

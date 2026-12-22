@@ -1,3 +1,4 @@
+import {conectarLotesDemo} from './lotes-demo.mjs?v=091';
 import {leerNomina,bibliotecaExcel} from './nomina-demo.mjs';
 import {registrarCitacion,resolverCitacion} from '../src/citaciones.mjs';
 import {crearSeguimiento,cerrarSeguimiento} from '../src/seguimientos.mjs?v=09';
@@ -70,7 +71,7 @@ $('confirmarNomina').onclick=()=>{if(!esAdmin()||!lote)return;const {cursoId,nue
 $('plantillaXLSX').onclick=async()=>{try{const X=await bibliotecaExcel(),w=X.utils.book_new();X.utils.book_append_sheet(w,X.utils.aoa_to_sheet([['nombre'],['Estudiante ficticio Alfa'],['Estudiante ficticio Beta']]),'Nomina');X.writeFile(w,'plantilla-nomina-ficticia.xlsx')}catch(err){$('estadoNomina').textContent=err.message}};
 $('accesoDemo').addEventListener('cancel',e=>e.preventDefault());
 $('entrarDemo').onclick=()=>{const u=usuarios.find(u=>u.id===$('perfilDemo').value&&u.activo);if(!u)return;Object.assign(actor,{...u,cursos:[...u.cursos]});aplicarPerfil();render();navegar('inicio');$('accesoDemo').close()};
-$('salirDemo').onclick=()=>{limpiarVista();actualizarAccesos();$('accesoDemo').showModal()};
+$('salirDemo').onclick=()=>{limpiarVista();limpiarMasivo();actualizarAccesos();$('accesoDemo').showModal()};
 
 function filasEstadisticas(){return cursosVisibles().map(c=>{const es=estudiantesVisibles().filter(e=>e.cursoId===c.id),ids=new Set(es.map(e=>e.id)),ent=entrevistasVisibles().filter(e=>ids.has(e.estudianteId)),real=ent.filter(e=>e.estado==='realizada');return [c.nombre,es.length,ent.filter(e=>e.estado==='programada').length,real.length,new Set(real.map(e=>e.estudianteId)).size,compromisosVisibles().filter(e=>ids.has(e.estudianteId)&&e.estado==='pendiente').length,citacionesVisibles().filter(e=>ids.has(e.estudianteId)&&e.estado==='inasistencia').length]})}
 function estadisticas(){const wrap=$('tablaEstadisticas');wrap.className='tabla-scroll';const t=document.createElement('table');for(const [i,fila] of [['Curso','Estudiantes','Programadas','Realizadas','Estudiantes entrevistados','Compromisos pendientes','Inasistencias'],...filasEstadisticas()].entries()){const tr=document.createElement('tr');for(const v of fila){const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)}t.append(tr)}wrap.replaceChildren(t);const cobertura=$('coberturaCursos');cobertura.replaceChildren();for(const r of filasEstadisticas()){const div=document.createElement('div'),label=document.createElement('p'),bar=document.createElement('progress');label.textContent=r[0]+' · '+r[4]+' de '+r[1]+' estudiantes entrevistados ('+(r[1]?Math.round(r[4]*100/r[1]):0)+'%)';bar.max=Math.max(r[1],1);bar.value=r[4];div.append(label,bar);cobertura.append(div)}}
@@ -214,6 +215,7 @@ for(const id of ['cursoPend','actividadPend','plazoPend'])$(id).onchange=()=>{pa
 $('anteriorPend').onclick=()=>{paginaPend--;dibujarPendientes()};
 $('siguientePend').onclick=()=>{paginaPend++;dibujarPendientes()};
 vincularGestor();
+const limpiarMasivo=conectarLotesDemo({esAdmin,cursos,estudiantes,guardar:render,hoy});
 
 
 function datosDemo(){return {entrevistas,compromisos,citaciones,seguimientos,cursos,estudiantes,usuarios}}
@@ -245,7 +247,7 @@ function recuperarDemo(d,deshacer=false){
  restauracion=deshacer?null:JSON.parse(actual);
  for(const [k,a] of Object.entries(datosDemo()))a.splice(0,a.length,...d[k]);
  Object.assign(actor,usuarios.find(u=>u.id==='A1'));
- limpiarVista();$('archivoNomina').value='';$('editarFuncionario').value='';$('estadoFuncionario').textContent='';
+ limpiarVista();limpiarMasivo();$('archivoNomina').value='';$('editarFuncionario').value='';$('estadoFuncionario').textContent='';
  actualizarAccesos();aplicarPerfil();render();navegar('ajustes');
  $('revertirDemo').hidden=!restauracion;
  estado.textContent=(deshacer?'Restauración deshecha. ':'Respaldo restaurado. ')+detalle;
