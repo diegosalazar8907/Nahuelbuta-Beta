@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="referrer" content="no-referrer">
+ <title>Guardar el ejemplo en Drive · Nahuelbuta</title>
+ <style>
+ *{box-sizing:border-box}body{background:#edf3ef;color:#1e382f;font:16px/1.55 system-ui,sans-serif;margin:0;padding:24px 16px}
+ main{max-width:650px;margin:5vh auto;background:white;padding:clamp(22px,5vw,44px);border-radius:16px;border-top:6px solid #e9c35b;box-shadow:0 4px 20px #1735260c}
+ small{font-weight:650;color:#30634e;letter-spacing:.08em}h1{line-height:1.18;font-size:clamp(23px,4vw,32px);margin:12px 0}
+ h2{font-size:17px;margin-top:26px}a{color:#1a5d43;font-weight:600}p{margin:10px 0}
+ .archivo{padding:16px;background:#eff6f1;border-radius:10px;overflow-wrap:anywhere}
+ .archivo a{display:block;margin-top:4px}#aviso{font-size:14px;color:#556b60}footer{border-top:1px solid #d5e2d9;padding-top:18px;margin-top:26px}
+ </style>
+</head>
+<body>
+<main>
+ <small>NAHUELBUTA &nbsp; / &nbsp; PRUEBA DE ARCHIVADO</small>
+ <h1>Guardar el ejemplo en Drive</h1>
+ <p>Usa solo el PDF ficticio de esta página. El registro de entrevistas de tu navegador queda fuera de esta prueba.</p>
+ <div class="archivo">Acta_Nahuelbuta_Prueba.pdf<a href="./Acta_Nahuelbuta_Prueba.pdf" download>Descargar PDF de ejemplo</a></div>
+ <h2>1. Revisa tu cuenta de Google</h2>
+ <p>Comprueba que estás usando la cuenta del liceo antes de guardar. El botón de Google guarda una copia en Mi unidad.</p>
+ <div class="g-savetodrive" id="guardar" data-src="./Acta_Nahuelbuta_Prueba.pdf" data-filename="Acta_Nahuelbuta_Prueba.pdf" data-sitename="Gestión Nahuelbuta"></div>
+ <div role="status" id="aviso">Cargando el botón de Google…</div>
+ <h2>2. Comprueba el destino</h2>
+ <p>Si el PDF quedó en <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Mi unidad</a>, muévelo a <strong>Sistema de Gestión Nahuelbuta → Pruebas</strong>. Si ya está allí, evita subirlo otra vez.</p>
+ <p>También puedes descargar el PDF y arrastrarlo directamente a la carpeta Pruebas en Drive. Mantén el acceso restringido.</p>
+ <footer><a href="../?v=08#acta">← Ver acta de ejemplo</a></footer>
+</main>
+<script>
+ window.___gcfg={lang:'es'};
+ const aviso=document.getElementById('aviso'),widget=document.getElementById('guardar');
+ const informar=()=>{aviso.textContent=widget.querySelector('iframe')?'Espera a que Google confirme el guardado antes de cerrar esta pestaña.':'Si el botón de Google no aparece, usa la descarga de arriba.'};
+ new MutationObserver(informar).observe(widget,{childList:true,subtree:true});
+ setTimeout(informar,6000);
+</script>
+<script src="https://apis.google.com/js/platform.js" async defer onerror="informar()"></script>
+</body>
+</html>

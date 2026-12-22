@@ -3,7 +3,7 @@ import {registrarCitacion,resolverCitacion} from '../src/citaciones.mjs';
 import {crearSeguimiento} from '../src/seguimientos.mjs';
 import {crearEntrevista,finalizarEntrevista} from '../src/entrevistas.mjs';
 import {crearCompromiso,cerrarCompromiso} from '../src/compromisos.mjs';
-import {generarActa} from '../src/actas.mjs';
+import {generarActa} from '../src/actas.mjs?v=08';
 import {generarAlertas} from '../src/alertas.mjs';
 const $=id=>document.getElementById(id);
 const hoy=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
@@ -40,7 +40,7 @@ function panel(){sincronizarNominas();renderUsuarios();estadisticas();calendario
 $('exportar').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({entrevistas,compromisos,citaciones,seguimientos,cursos,estudiantes,usuarios},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='respaldo-demo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $('borrar').onclick=()=>{if(confirm('¿Eliminar todos los registros ficticios?')){entrevistas.length=0;compromisos.length=0;citaciones.length=0;seguimientos.length=0;render()}};
 function mostrar(id,items){const ul=$(id);ul.replaceChildren();for(const item of items.length?items:['Sin registros']){const li=document.createElement('li');li.textContent=item;ul.append(li);}}
-function render(){panel();const ul=$('entrevistas');ul.replaceChildren();if(!entrevistasVisibles().length)mostrar('entrevistas',[]);for(const e of entrevistasVisibles()){const li=document.createElement('li');li.textContent=(estudiantes.find(s=>s.id===e.estudianteId)?.nombre||'Estudiante no disponible')+' · '+e.fecha+' · '+e.motivo+' · '+e.estado+' ';const b=document.createElement('button');b.textContent=e.estado==='programada'?'Finalizar':'Ver acta';b.onclick=()=>{try{if(e.estado==='programada'){editar('Finalizar entrevista',[['antecedentes','Antecedentes','textarea'],['acuerdos','Acuerdos','textarea']],datos=>{entrevistas[entrevistas.indexOf(e)]=finalizarEntrevista({actor,entrevista:e,datos,version:e.version,ahora:new Date().toISOString()});render()});}else{const html=generarActa({entrevista:e,estudiante:{...estudiantes.find(s=>s.id===e.estudianteId),curso:nombreCurso(cursoDe(e.estudianteId))},apoderado:{nombre:estudiantes.find(s=>s.id===e.estudianteId)?.apoderado||'Apoderado ficticio'},funcionario:{id:e.usuarioId,nombre:usuarios.find(u=>u.id===e.usuarioId)?.nombre||'Docente ficticio'},compromisos});const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}}catch(err){$('mensaje').textContent=err.message;}};if(esDocente()||e.estado==='realizada')li.append(b);if(e.estado==='realizada'&&esDocente()){const add=document.createElement('button');add.textContent='Añadir compromiso';add.onclick=()=>{try{editar('Nuevo compromiso',[['descripcion','Descripción','textarea'],['responsable','Responsable','text'],['fechaLimite','Fecha límite','date',hoy()]],datos=>{compromisos.push(crearCompromiso({actor,entrevista:e,id:crypto.randomUUID(),fechaCreacion:hoy(),...datos}));render()});}catch(err){$('mensaje').textContent=err.message;}};li.append(' ',add);for(const c of compromisos.filter(c=>c.entrevistaId===e.id)){const p=document.createElement('p');p.textContent=c.descripcion+' · '+c.responsable+' · '+c.fechaLimite+' · '+c.estado+' ';if(c.estado==='pendiente'){const close=document.createElement('button');close.textContent='Marcar cumplido';close.onclick=()=>{try{editar('Cerrar compromiso',[['evidencia','Evidencia de cumplimiento','textarea']],({evidencia})=>{compromisos[compromisos.indexOf(c)]=cerrarCompromiso({actor,registro:c,version:c.version,evidencia,ahora:new Date().toISOString()});render()});}catch(err){$('mensaje').textContent=err.message;}};p.append(close);}li.append(p);}}ul.append(li);}mostrar('alertas',alertasVisibles().map(a=>({entrevista_manana:'Entrevista mañana',sin_entrevista:'Tres meses sin entrevista',inasistencias:'Dos o más citaciones sin asistencia',compromiso:'Compromiso pendiente hace siete días',seguimiento:'Seguimiento requiere revisión'}[a.tipo]||a.tipo)+' · '+(estudiantes.find(s=>s.id===a.estudianteId)?.nombre||'Estudiante')));}
+function render(){panel();const ul=$('entrevistas');ul.replaceChildren();if(!entrevistasVisibles().length)mostrar('entrevistas',[]);for(const e of entrevistasVisibles()){const li=document.createElement('li');li.textContent=(estudiantes.find(s=>s.id===e.estudianteId)?.nombre||'Estudiante no disponible')+' · '+e.fecha+' · '+e.motivo+' · '+e.estado+' ';const b=document.createElement('button');b.textContent=e.estado==='programada'?'Finalizar':'Ver acta';b.onclick=()=>{try{if(e.estado==='programada'){editar('Finalizar entrevista',[['antecedentes','Antecedentes','textarea'],['acuerdos','Acuerdos','textarea']],datos=>{entrevistas[entrevistas.indexOf(e)]=finalizarEntrevista({actor,entrevista:e,datos,version:e.version,ahora:new Date().toISOString()});render()});}else{const html=generarActa({entrevista:e,estudiante:{...estudiantes.find(s=>s.id===e.estudianteId),curso:nombreCurso(cursoDe(e.estudianteId))},apoderado:{nombre:estudiantes.find(s=>s.id===e.estudianteId)?.apoderado||'Apoderado ficticio'},funcionario:{id:e.usuarioId,nombre:usuarios.find(u=>u.id===e.usuarioId)?.nombre||'Docente ficticio'},compromisos});verActa(html);}}catch(err){$('mensaje').textContent=err.message;}};if(esDocente()||e.estado==='realizada')li.append(b);if(e.estado==='realizada'&&esDocente()){const add=document.createElement('button');add.textContent='Añadir compromiso';add.onclick=()=>{try{editar('Nuevo compromiso',[['descripcion','Descripción','textarea'],['responsable','Responsable','text'],['fechaLimite','Fecha límite','date',hoy()]],datos=>{compromisos.push(crearCompromiso({actor,entrevista:e,id:crypto.randomUUID(),fechaCreacion:hoy(),...datos}));render()});}catch(err){$('mensaje').textContent=err.message;}};li.append(' ',add);for(const c of compromisos.filter(c=>c.entrevistaId===e.id)){const p=document.createElement('p');p.textContent=c.descripcion+' · '+c.responsable+' · '+c.fechaLimite+' · '+c.estado+' ';if(c.estado==='pendiente'){const close=document.createElement('button');close.textContent='Marcar cumplido';close.onclick=()=>{try{editar('Cerrar compromiso',[['evidencia','Evidencia de cumplimiento','textarea']],({evidencia})=>{compromisos[compromisos.indexOf(c)]=cerrarCompromiso({actor,registro:c,version:c.version,evidencia,ahora:new Date().toISOString()});render()});}catch(err){$('mensaje').textContent=err.message;}};p.append(close);}li.append(p);}}ul.append(li);}mostrar('alertas',alertasVisibles().map(a=>({entrevista_manana:'Entrevista mañana',sin_entrevista:'Tres meses sin entrevista',inasistencias:'Dos o más citaciones sin asistencia',compromiso:'Compromiso pendiente hace siete días',seguimiento:'Seguimiento requiere revisión'}[a.tipo]||a.tipo)+' · '+(estudiantes.find(s=>s.id===a.estudianteId)?.nombre||'Estudiante')));}
 $('fecha').value=hoy();
 $('form').addEventListener('submit',e=>{e.preventDefault();try{entrevistas.push(crearEntrevista({actor,matricula:{cursoId:cursoDe($('estudiante').value),estudianteId:$('estudiante').value},datos:{fecha:$('fecha').value,motivo:$('motivo').value},id:crypto.randomUUID(),ahora:new Date().toISOString()}));$('motivo').value='';$('mensaje').textContent='Entrevista registrada.';render();}catch(err){$('mensaje').textContent=err.message;}});
 $('citFecha').value=hoy();$('segFecha').value=hoy();
@@ -103,3 +103,47 @@ $('cargarEjemplo').onclick=()=>{
  render();$('mensaje').textContent='Muestra incorporada: 3 cursos, 24 estudiantes, 15 entrevistas y registros asociados.';
 };
 aplicarPerfil();render();actualizarAccesos();$('accesoDemo').showModal();
+
+
+const actaEjemplo={
+ "entrevista":{"id":"DEMO-2027-001","estudianteId":"E1","usuarioId":"D1","cursoId":"C1","estado":"realizada","fecha":"2027-03-15","motivo":"Organizar la entrega de dos actividades pendientes de Historia y acordar cómo revisar los avances en casa.","antecedentes":"El estudiante completó la línea de tiempo en clases. Le falta explicar dos hechos y ubicar las rutas comerciales en el mapa. El apoderado comenta que pueden revisar la agenda los lunes y jueves.","acuerdos":"El docente entregará una pauta breve con un ejemplo resuelto. El estudiante llevará el mapa y la línea de tiempo el lunes 22 de marzo. Ese día se revisarán ambos trabajos y se dejará constancia en la agenda."},
+ "estudiante":{"id":"E1","curso":"7° básico A","nombre":"Estudiante ficticio A"},
+ "apoderado":{"nombre":"Apoderado ficticio A"},
+ "funcionario":{"id":"D1","nombre":"Docente de prueba"},
+ "compromisos":[{"entrevistaId":"DEMO-2027-001","descripcion":"Entregar la pauta y señalar las dos explicaciones que faltan.","responsable":"Docente","estado":"pendiente","fechaLimite":"2027-03-16"},
+ {"entrevistaId":"DEMO-2027-001","descripcion":"Revisar la agenda y confirmar que ambas actividades estén listas.","responsable":"Apoderado","estado":"pendiente","fechaLimite":"2027-03-18"}]
+};
+let volverAlIngreso=false, anterior=null, desplazamiento=0;
+function verActa(html,ejemplo=false){
+ volverAlIngreso=$('accesoDemo').open;
+ anterior=document.activeElement;
+ desplazamiento=window.scrollY;
+ if(volverAlIngreso)$('accesoDemo').close();
+ $('pdfEjemplo').hidden=!ejemplo;
+ $('driveEjemplo').hidden=!ejemplo;
+ $('notaActa').textContent=ejemplo?'Solo datos ficticios. En «Probar con Drive» puedes guardar una copia del ejemplo con tu cuenta de Google.':'Esta acta se genera en tu navegador. En la ventana de impresión elige guardar como PDF.';
+ $('hojaActa').innerHTML=html;
+ document.body.classList.add('leyendo');
+ $('vistaActa').hidden=false;
+ document.title='Acta de entrevista · Nahuelbuta';
+ $('volverActa').focus();
+ window.scrollTo(0,0);
+}
+function cerrarActa(){
+ if($('vistaActa').hidden)return;
+ $('vistaActa').hidden=true;
+ $('hojaActa').replaceChildren();
+ document.body.classList.remove('leyendo');
+ document.title='Gestión Nahuelbuta';
+ if(location.hash==='#acta')history.replaceState(null,'',location.pathname+location.search);
+ if(volverAlIngreso)$('accesoDemo').showModal();
+ anterior?.focus({preventScroll:true});
+ window.scrollTo(0,desplazamiento);
+}
+const verEjemplo=()=>verActa(generarActa(actaEjemplo),true);
+$('verEjemplo').onclick=verEjemplo;
+$('abrirEjemplo').onclick=verEjemplo;
+$('imprimirActa').onclick=()=>window.print();
+$('volverActa').onclick=cerrarActa;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('vistaActa').hidden){e.preventDefault();cerrarActa()}});
+if(location.hash==='#acta')verEjemplo();
